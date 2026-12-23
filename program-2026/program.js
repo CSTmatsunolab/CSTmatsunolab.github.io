@@ -3,6 +3,8 @@ const app = document.querySelector('#app');
 const gate = document.querySelector('#gate');
 const message = document.querySelector('#message');
 const icons = {
+  slides: '<path d="M3 4h18M5 4v12h14V4M12 16v5m-4 0 4-3 4 3M9 12l3-3 2 2 2-2"/>',
+  abstract: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8l-5-5Zm0 0v5h5M9 12h6M9 16h6"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3M12 15v2"/>',
   date: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7.5 3v4M16.5 3v4M3 10.5h18M8 15h2M14 15h2"/>',
   time: '<circle cx="12" cy="12" r="9.25"/><path d="M12 6.5V12l3.5 2"/>',
@@ -72,6 +74,19 @@ function render(data) {
     return span.innerHTML;
   };
   document.title = title + ' | ' + lab;
+  function materialLinks(group, name, number) {
+    const files = group.materials?.[name];
+    if (!files || !/^[a-z0-9-]+\.app\.box\.com$/.test(data.boxHost)) return '';
+    const links = [];
+    for (const [kind, caption] of [['slides', 'スライド'], ['abstract', '要旨']]) {
+      const file = files[kind];
+      if (typeof file !== 'string' || !/^[1-9][0-9]{7,20}$/.test(file)) continue;
+      links.push(`<a class="material ${kind}" href="https://${data.boxHost}/file/${file}"
+        target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"
+        aria-label="発表${number}の${caption}をBoxで開く（新しいタブ）">${icon(kind)}${caption}</a>`);
+    }
+    return links.length ? `<span class="materials">${links.join('')}</span>` : '';
+  }
   let list = '', nav = '', ordinal = 0;
   for (const group of groups) {
     const {id, people, minutes, talk} = group;
@@ -86,8 +101,9 @@ function render(data) {
       slots += `<li class="slot" data-from="${from}" data-to="${to}">
         <span class="number">${pad(++ordinal)}</span>
         <span class="slot-time">${range(clock(from),clock(to))}</span>
-        <span class="presenter">${label(name)}</span>
-        <span class="now">現在の予定</span>
+        <span class="speaker"><span class="presenter">${label(name)}</span>
+          <span class="now">現在の予定</span></span>
+        ${materialLinks(group, name, ordinal)}
       </li>`;
     }
     list += `<section class="session" id="group-${id}" aria-labelledby="label-${id}" tabindex="-1">
@@ -134,7 +150,7 @@ function render(data) {
             <div class="search">${icon('search')}<input id="query" type="search" aria-label="発表者・チーム名で検索" placeholder="発表者・チーム名で検索" autocomplete="off" spellcheck="false">
               <button id="clear" aria-label="検索をクリア" hidden>${icon('clear')}</button></div>
           </div>
-          <p class="note">時刻は目安です。各枠には質疑と交代の時間を含みます。</p>
+          <p class="note">時刻は目安です。各枠には質疑と交代の時間を含みます。<span class="box-note">資料の閲覧にはBoxのアクセス権が必要です。</span></p>
           <div class="schedule">${list}</div>
           <p id="empty" hidden>該当する発表はありません。</p>
           <div class="finish"><span>${end}</span>終了予定</div>
