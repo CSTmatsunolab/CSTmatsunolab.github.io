@@ -22,6 +22,15 @@ const asMinutes = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 const pad = n => String(n).padStart(2, '0');
 const clock = t => pad(Math.floor(t / 60)) + ':' + pad(t % 60);
 const range = (s, e) => `<time>${s}</time><span class="dash">–</span><time>${e}</time>`;
+// Only the corrected schedule controls the clock, navigation and current talk.
+function revision(previous, current, type) {
+  if (!previous) return current;
+  return `<span class="revision ${type}"><del aria-hidden="true">${previous}<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path d="M0 18 L100 2" vector-effect="non-scaling-stroke"/></svg></del><ins>${current}</ins></span>`;
+}
+function slotRange(from, to, oldFrom, oldTo) {
+  const previous = from === oldFrom && to === oldTo ? '' : clock(oldFrom) + '–' + clock(oldTo);
+  return revision(previous, `<span class="slot-time">${range(clock(from),clock(to))}</span>`, 'range-correction');
+}
 const grade = id => (id[0] === 'B' ? '学部' : '修士') + id[1] + '年';
 const normalize = s => s.normalize('NFKC').toLowerCase().replace(/\s/g,'').replaceAll('髙','高')
   .replace(/[齋斎齊]/g,'斉').replaceAll('德','徳').replaceAll('淺','浅')
@@ -87,20 +96,20 @@ function render(data) {
     }
     return links.length ? `<span class="materials">${links.join('')}</span>` : '';
   }
-  let list = '', nav = '', ordinal = 0;
+  let list = '', nav = '', ordinal = 0, offset = 0;
   for (const group of groups) {
     const {id, people, minutes, talk} = group;
     const duration = talk ? `発表 ${talk}分<span>＋</span>質疑 ${minutes-talk}分` : `発表・質疑 計${minutes}分`;
     const timings = duration + `<span>＋</span>交代 ${change}分`;
     nav += `<button class="jump" data-group="${id}" aria-controls="group-${id}">
-      <b>${id}</b><span class="nav-grade">${grade(id)}</span><span class="nav-start">${group.start}</span></button>`;
+      <b>${id}</b><span class="nav-grade">${grade(id)}</span>${revision(offset ? clock(asMinutes(group.start) + offset) : '', `<span class="nav-start">${group.start}</span>`, 'nav-correction')}</button>`;
     let slots = '';
     for (const [i, name] of people.entries()) {
       const from = asMinutes(group.start) + i * (minutes + change);
       const to = from + minutes + change;
       slots += `<li class="slot" data-from="${from}" data-to="${to}">
         <span class="number">${pad(++ordinal)}</span>
-        <span class="slot-time">${range(clock(from),clock(to))}</span>
+        ${slotRange(from, to, from + offset, to + offset)}
         <span class="speaker"><span class="presenter">${label(name)}</span>
           <span class="now">現在の予定</span></span>
         ${materialLinks(group, name, ordinal)}
@@ -114,13 +123,20 @@ function render(data) {
     if (group.break) {
       const left = asMinutes(group.end);
       const right = left + group.break;
-      nav += `<div class="nav-break">${icon('break')}<span>休憩 ${group.break}分</span><time>${group.end}</time></div>`;
+      const oldLeft = left + offset;
+      const oldBreak = group.previousBreak ?? group.break;
+      const oldRight = oldLeft + oldBreak;
+      offset = oldRight - right;
+      const breakLength = revision(oldBreak !== group.break ? oldBreak + '分' : '', group.break + '分', 'break-correction');
+      nav += `<div class="nav-break">${icon('break')}<span>休憩 ${breakLength}</span><time>${group.end}</time></div>`;
       list += `<div class="pause" data-from="${left}" data-to="${right}">
-        ${icon('break')}<span class="slot-time">${range(group.end,clock(right))}</span>
-        <span>休憩（${group.break}分）</span><span class="now">現在の予定</span></div>`;
+        ${icon('break')}${slotRange(left, right, oldLeft, oldRight)}
+        <span class="pause-label">休憩（${breakLength}）</span><span class="now">現在の予定</span></div>`;
     }
   }
 
+  const oldEnd = offset ? clock(asMinutes(end) + offset) : '';
+  const endMark = revision(oldEnd, `<time>${end}</time>`, 'end-correction');
   app.innerHTML = `
     <header class="topbar"><div class="wrap bar-content">
       <div class="brand"><img src="mark.svg" width="35" height="35" alt="">${label(lab)}</div>
@@ -135,7 +151,7 @@ function render(data) {
         <p class="year">${date.slice(0,4)}年度</p>
         <h1>${label(title)}</h1>
         <div class="details"><span>${icon('date')}${dateJP}</span>
-          <span>${icon('time')}<span class="duration">${range(start,end)}</span></span>
+          <span>${icon('time')}<span class="duration"><time>${start}</time><span class="dash">–</span>${endMark}</span></span>
         </div>
       </div></div>
       <div class="wrap layout">
@@ -153,7 +169,7 @@ function render(data) {
           <p class="note">時刻は目安です。各枠には質疑と交代の時間を含みます。<span class="box-note">資料の閲覧にはBoxのアクセス権が必要です。</span></p>
           <div class="schedule">${list}</div>
           <p id="empty" hidden>該当する発表はありません。</p>
-          <div class="finish"><span>${end}</span>終了予定</div>
+          <div class="finish">${endMark}終了予定</div>
         </div>
       </div>
     </main>

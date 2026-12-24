@@ -82,7 +82,7 @@ ol {padding:0; list-style:none}
 .slot,.pause {display:grid; grid-template-columns:8.5% 32% 1fr auto; align-items:center; padding:16px 25px; min-height:64px; line-height:1.55}
 .slot+.slot {border-top:1px solid #e7ebf2}
 .number {font:500 .93rem/1.5 var(--num); letter-spacing:.055em; color:#697994}
-.slot-time,.finish span {font:600 1.1rem/1.5 var(--num); letter-spacing:.02em}
+.slot-time,.finish .end-correction,.finish > time {font:600 1.1rem/1.5 var(--num); letter-spacing:.02em}
 .slot-time time:last-child {color:#4f607c; font-weight:500}
 .slot-time .dash {margin-inline:.7em}
 .presenter {font-weight:600; font-size:1.06rem; letter-spacing:.035em; overflow-wrap:anywhere}
@@ -104,7 +104,21 @@ ol {padding:0; list-style:none}
 .current .now::before {content:''; height:7px; width:7px; margin-right:6px; background:#139780; border-radius:50%}
 .finish {margin-top:22px; color:#495d7a; gap:14px; justify-content:center; font-weight:600}
 .finish::before,.finish::after {content:""; height:1px; flex:1; background:var(--line)}
-.finish span {color:var(--ink)}
+.finish > time {color:var(--ink)}
+.revision {display:inline-flex; align-items:center; gap:.45em; vertical-align:baseline; white-space:nowrap}
+.revision del,.revision ins {text-decoration:none}
+.revision del {position:relative; display:inline-block; width:max-content; color:#576782; font:500 .85em/1.25 var(--num); letter-spacing:.015em}
+.revision del svg {position:absolute; inset:0 -2px; width:calc(100% + 4px); height:100%; overflow:visible; stroke:#bd2439; stroke-width:1.6; pointer-events:none}
+.revision ins,.revision .slot-time,.revision .slot-time time:last-child,.revision .nav-start,.jump[aria-current] .revision .nav-start {color:#a32233; font-weight:700}
+.range-correction,.nav-correction {flex-direction:column; gap:1px; line-height:1.2}
+.range-correction {align-items:flex-start}
+.range-correction .slot-time {line-height:1.32}
+.range-correction .dash {color:inherit}
+.nav-correction {align-items:flex-end; font-family:var(--num)}
+.nav-correction del {font-size:.78rem}
+.break-correction {gap:.3em}
+.break-correction del {font-family:inherit}
+.pause-label {white-space:nowrap}
 #empty {padding:60px 10px; text-align:center; color:var(--secondary)}
 .notice {position:fixed; z-index:6; inset:auto auto calc(24px + env(safe-area-inset-bottom)) 50%; transform:translateX(-50%); width:max-content; max-width:90%; padding:13px 19px; border-radius:12px; color:white; background:#12213eea; gap:9px; font-size:.95rem; box-shadow:0 4px 25px #0b295a24}
 @media (hover:hover) {
@@ -168,7 +182,9 @@ ol {padding:0; list-style:none}
   .number {font-size:.82rem}
   .schedule {gap:17px}
   .finish {font-size:.9rem}
-  .finish span {font-size:.98rem}
+  .finish .end-correction,.finish > time {font-size:.98rem}
+  .nav-correction {align-items:center}
+  .nav-correction del {font-size:.73rem}
 }
 @media (max-width:560px) {
   .slot:has(.materials) {row-gap:8px; padding-block:12px}
@@ -227,6 +243,14 @@ ol {padding:0; list-style:none}
 @media (prefers-reduced-motion:reduce) {
   * {transition:none!important}
 }
+@media screen and (max-width:560px) {
+  .details {flex-wrap:wrap; row-gap:5px}
+  .pause-label:has(.revision) {font-size:.9rem}
+  .pause.current:has(.revision) .now {grid-row:2}
+}
+@media screen and (max-width:374px) {
+  .pause-label:has(.revision) {font-size:.82rem}
+}
 @page {size:A4 portrait; margin:12mm 14mm}
 @media print {
   :root {font-size:10pt; color:#102039; print-color-adjust:exact; -webkit-print-color-adjust:exact}
@@ -256,8 +280,13 @@ ol {padding:0; list-style:none}
   .material,.material.abstract {padding:0; min-height:0; border:none; background:none; color:#204f9b; text-decoration:underline; text-underline-offset:2px; font-size:.9rem; line-height:1.3}
   .material .icon {display:none}
   .box-note {display:none}
-  .number,.slot-time,.pause .slot-time,.presenter,.pause,.finish,.finish span {font-size:1rem; line-height:1.3}
+  .number,.slot-time,.pause .slot-time,.presenter,.pause,.finish,.finish .end-correction,.finish > time {font-size:1rem; line-height:1.3}
   .slot-time .dash {margin-inline:.65em}
+  .range-correction {flex-direction:row; align-items:center; gap:1em}
+  .range-correction del {font-size:.92rem}
+  .range-correction .slot-time {line-height:1.3}
+  .range-correction .dash {margin-inline:.35em}
+  .revision del svg {stroke-width:1.3}
   .pause {margin-bottom:7px}
   .finish {display:flex!important; margin-top:8px}
   .current {background:#fff}
